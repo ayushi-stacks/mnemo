@@ -5,14 +5,17 @@ import { authClient } from "@/lib/auth/client";
 // Trailing slashes are stripped so "https://host/" + "/me" can't become "https://host//me" (a 404).
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
+const isJwt = (t: unknown): t is string => typeof t === "string" && t.split(".").length === 3;
+
 /** Short-lived Neon Auth JWT for calling the FastAPI backend. */
 async function getApiToken(): Promise<string | null> {
-  // The Neon Auth SDK puts the JWT from the `set-auth-jwt` header on session.token.
-  const { data } = await authClient.getSession();
-  if (data?.session?.token) return data.session.token;
-  // Fallback: Better Auth's JWT plugin endpoint.
+  // Better Auth's JWT plugin endpoint (GET /api/auth/token) issues a signed EdDSA JWT for the session.
   const res = await authClient.$fetch<{ token: string }>("/token", { method: "GET" });
-  return res.data?.token ?? null;
+  if (isJwt(res.data?.token)) return res.data.token;
+  // Fallback: the SDK copies a `set-auth-jwt` header onto session.token, but a cached
+  // session holds the opaque session id there instead, so only use it if it's a JWT.
+  const { data } = await authClient.getSession();
+  return isJwt(data?.session?.token) ? data.session.token : null;
 }
 
 /** fetch() against the FastAPI backend with the signed-in user's JWT attached. */
