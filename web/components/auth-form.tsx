@@ -20,13 +20,19 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     const form = new FormData(e.currentTarget);
     const email = String(form.get("email"));
     const password = String(form.get("password"));
-    const { error } = isSignUp
-      ? await authClient.signUp.email({ email, password, name: String(form.get("name") || email) })
-      : await authClient.signIn.email({ email, password });
-    setPending(false);
-    if (error) return setError(error.message ?? "Something went wrong");
-    router.push("/workspace");
-    router.refresh();
+    try {
+      // The Neon Auth SDK can either return { error } or throw on HTTP errors (e.g. 403 Invalid origin).
+      const { error } = isSignUp
+        ? await authClient.signUp.email({ email, password, name: String(form.get("name") || email) })
+        : await authClient.signIn.email({ email, password });
+      if (error) return setError(error.message ?? "Something went wrong");
+      router.push("/workspace");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setPending(false);
+    }
   }
 
   const input = "w-full rounded-2xl bg-surface-2 px-4 py-3 outline-none focus:ring-2 focus:ring-accent";
