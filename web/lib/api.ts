@@ -2,7 +2,8 @@
 
 import { authClient } from "@/lib/auth/client";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Trailing slashes are stripped so "https://host/" + "/me" can't become "https://host//me" (a 404).
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 
 /** Short-lived Neon Auth JWT for calling the FastAPI backend. */
 async function getApiToken(): Promise<string | null> {
