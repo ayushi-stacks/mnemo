@@ -199,6 +199,9 @@ def test_stuck_on_is_the_note_itself_until_part_of_it_is_deleted(api, links, gen
     data.sources[0].facts = 3  # it taught three things, and the user deleted one of them
     assert api.get("/memory/session").json()["stuck_on"] == "The migration fails when pooled."
 
+    data.memories[1].source.id = "another note"  # or that one was folded into a memory of another note
+    assert api.get("/memory/session").json()["stuck_on"] == "The migration fails when pooled."
+
 
 def test_a_note_folded_into_another_memory_is_still_shown(api, links, geniffy):
     api.post("/memory/consent")

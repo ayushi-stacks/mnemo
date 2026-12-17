@@ -118,13 +118,14 @@ def _stuck_on(space: Geniffy, sources: list[Source], memories: list[Memory]) -> 
     note = next((s for s in sources if _kind(s) == "blocker" and s.status == "learned" and s.facts), None)
     if not note:
         return None
-    parts = [m for m in memories if m.source and m.source.id == note.id]
-    if len(parts) in (0, note.facts):  # 0: all of it was folded into other memories, see session()
+    left = sum(1 for m in memories if m.source and m.source.id == note.id)
+    if left in (0, note.facts):  # 0: all of it was folded into other memories, see session()
         with suppress(NotFoundError):
             return space.sources.text(note.id)
-    # The user deleted part of it, so don't bring that back: take what is left that is most like the note.
+    # Part of it was folded, or deleted by the user. Don't bring back what was deleted: take the memory that is most like
+    # the note. From all of them, because a folded one belongs to another note.
     words = set(note.title.lower().split())
-    return max(parts, key=lambda m: len(words & set(m.text.lower().split()))).text if parts else None
+    return max(memories, key=lambda m: len(words & set(m.text.lower().split()))).text
 
 
 @router.post("/consent")
