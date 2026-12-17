@@ -15,7 +15,7 @@ Deadline: submit by **19 Dec 2026** (Studio1 Buildathon 2026). Update the checkb
 
 - [x] Phase 0: sign-in, JWT-verified API route, Geniffy save/read-back script
 - [x] Phase 1: memory core (run against the real Geniffy and Neon on 17 Dec)
-- [ ] Phase 2: docs assistant (built; still needs a run with the real Claude key)
+- [x] Phase 2: docs assistant (run against the real Claude, Geniffy and Neon on 17 Dec)
 - [x] Phase 3: responsible handling (run against the real Geniffy and Neon on 17 Dec)
 - [ ] Phase 4: README, video script, feedback form, deployed frontend and API
 - [ ] Phase 5: fresh-browser retest and submission
