@@ -27,6 +27,7 @@
 
 | | |
 | --- | --- |
+| Video (2:20) | https://youtu.be/J4jA7ZIgBQc |
 | Live app | https://mnemo-nine-psi.vercel.app |
 | Problem statement | PS-06 · Open innovation ([all statements](https://www.buildathon.studio1hq.com/problem-statements)), Path 1: one Geniffy space per user |
 
