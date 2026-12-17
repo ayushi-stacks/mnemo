@@ -16,6 +16,8 @@ export type MemorySession = {
   attempts: Note[];
   blockers: Note[];
   pending: Pending[];
+  /** The newest learned blocker, in the user's own words. */
+  stuck_on: string | null;
 };
 
 export const GROUPS = [

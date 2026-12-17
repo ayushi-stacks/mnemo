@@ -112,6 +112,22 @@ def _pending(source: Source) -> dict | None:
     return {"kind": kind or "chat", "text": source.title, "status": source.status}
 
 
+def _stuck_on(space: Geniffy, sources: list[Source], memories: list[Memory]) -> str | None:
+    """What the user was last stuck on. Geniffy splits one note into several memories ("uses Alembic", "the migration
+    fails"), so the newest memory alone can miss the point: give the user's own words."""
+    latest = next((m.source for m in memories if _kind(m.source) == "blocker"), None)
+    if not latest:
+        return None
+    parts = [m for m in memories if m.source and m.source.id == latest.id]
+    note = next((s for s in sources if s.id == latest.id), None)
+    if note and note.facts == len(parts):
+        with suppress(NotFoundError):
+            return space.sources.text(note.id)
+    # The user deleted part of it, so don't bring that back: take what is left that is most like the note.
+    words = set(note.title.lower().split()) if note else set()
+    return max(parts, key=lambda m: len(words & set(m.text.lower().split()))).text
+
+
 @router.post("/consent")
 def consent(user: CurrentUser = Depends(get_current_user)) -> dict:
     db.create_space(user.id)
@@ -121,7 +137,8 @@ def consent(user: CurrentUser = Depends(get_current_user)) -> dict:
 @router.get("/session")
 def session(space_id: str | None = Depends(get_space_id)) -> dict:
     """Where the user left off, read at the start of every visit."""
-    out = {"enabled": space_id is not None, "returning": False, "stack": [], "attempts": [], "blockers": [], "pending": []}
+    out = {"enabled": space_id is not None, "returning": False, "stack": [], "attempts": [], "blockers": [], "pending": [],
+           "stuck_on": None}
     if space_id is None:
         return out
     space = geniffy_client().space(space_id)
@@ -135,6 +152,7 @@ def session(space_id: str | None = Depends(get_space_id)) -> dict:
     for m in memories:
         if kind := _kind(m.source):
             out[GROUPS[kind]].append({"id": m.id, "text": m.text, "learned_at": m.learned_at})
+    out["stuck_on"] = _stuck_on(space, sources, memories)
     out["returning"] = bool(memories or out["pending"] or space.memories.list(limit=1).memories)  # or only chatted
     return out
 

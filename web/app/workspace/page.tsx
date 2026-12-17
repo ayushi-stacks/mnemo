@@ -12,7 +12,7 @@ import { authClient } from "@/lib/auth/client";
 
 const POLL_MS = 4_000;
 const POLL_FOR_MS = 120_000;
-const MEMORY_OFF: MemorySession = { enabled: false, returning: false, stack: [], attempts: [], blockers: [], pending: [] };
+const MEMORY_OFF: MemorySession = { enabled: false, returning: false, stack: [], attempts: [], blockers: [], pending: [], stuck_on: null };
 
 export default function WorkspacePage() {
   const { data: session, isPending, error: sessionError, refetch } = authClient.useSession();
@@ -152,7 +152,7 @@ function Workspace({ name }: { name?: string }) {
   // A note that is still being learned counts too: it is the newest, and learning can take longer than coming back does.
   const blocker =
     memory?.pending.find((p) => p.kind === "blocker" && (p.status === "reading" || p.status === "waiting"))?.text ??
-    memory?.blockers[0]?.text;
+    memory?.stuck_on;
   const hello = name ? `, ${name}` : "";
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -171,7 +171,7 @@ function Workspace({ name }: { name?: string }) {
             </p>
           )}
         </section>
-        <Chat key={forgets} blocker={memory?.returning ? blocker : undefined} onAnswered={load} />
+        <Chat key={forgets} blocker={(memory?.returning && blocker) || undefined} onAnswered={load} />
       </div>
 
       <aside aria-labelledby="memory-title" className="flex min-w-0 flex-col gap-5 rounded-3xl bg-surface p-6">

@@ -70,6 +70,7 @@ class FakeGeniffy:
                 list=method("sources.list", lambda **kw: listed("sources", **kw)),
                 get=method("sources.get", lambda id: find(data.sources, id)),
                 delete=method("sources.delete", delete_source),
+                text=method("sources.text", lambda id: f"full text of {find(data.sources, id).title}"),
             ),
             memories=SimpleNamespace(
                 list=method("memories.list", lambda **kw: listed("memories", **kw)),
@@ -135,7 +136,7 @@ def test_every_route_needs_a_signed_in_user(links, geniffy):
 
 def test_nothing_reaches_geniffy_without_consent(api, geniffy):
     assert api.get("/memory/session").json() == {
-        "enabled": False, "returning": False, "stack": [], "attempts": [], "blockers": [], "pending": []}
+        "enabled": False, "returning": False, "stack": [], "attempts": [], "blockers": [], "pending": [], "stuck_on": None}
     assert api.post("/memory/notes", json={"kind": "stack", "text": "Next.js on Neon"}).status_code == 409
     assert geniffy.calls == []
 
@@ -184,12 +185,27 @@ def test_session_groups_memories_and_shows_what_is_not_learned_yet(api, links, g
     assert [name for _, name in geniffy.calls] == ["sources.list", "memories.list"]
 
 
+def test_stuck_on_is_the_note_itself_until_part_of_it_is_deleted(api, links, geniffy):
+    api.post("/memory/consent")
+    geniffy.space(links["ann"])
+    data = geniffy.spaces[links["ann"]]
+    data.memories = [_memory(2, "blocker", "The user uses Alembic."), _memory(1, "blocker", "The migration fails when pooled.")]
+    for m in data.memories:
+        m.source.id = "note"
+    data.sources = [Source(id="note", kind="note", title="My migration fails when pooled", status="learned", facts=2,
+                           labels={"mnemo_kind": "blocker"})]
+    assert api.get("/memory/session").json()["stuck_on"] == "full text of My migration fails when pooled"
+
+    data.sources[0].facts = 3  # it taught three things, and the user deleted one of them
+    assert api.get("/memory/session").json()["stuck_on"] == "The migration fails when pooled."
+
+
 def test_someone_who_only_chatted_is_returning_too(api, links, geniffy):
     api.post("/memory/consent")
     geniffy.space(links["ann"])
     geniffy.spaces[links["ann"]].memories = [_memory(1, None)]  # what a chat teaches has no label
     assert api.get("/memory/session").json() == {
-        "enabled": True, "returning": True, "stack": [], "attempts": [], "blockers": [], "pending": []}
+        "enabled": True, "returning": True, "stack": [], "attempts": [], "blockers": [], "pending": [], "stuck_on": None}
 
 
 @pytest.mark.parametrize("body", [{"kind": "stack", "text": "   "}, {"kind": "stack", "text": "x" * 1001},
