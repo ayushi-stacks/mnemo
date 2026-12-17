@@ -214,6 +214,16 @@ def test_a_note_folded_into_another_memory_is_still_shown(api, links, geniffy):
     assert out["attempts"] == [{"id": "attempt", "text": "my attempt", "learned_at": "2026-12-14"}]
     assert (out["stack"], out["blockers"][0]["id"], out["stuck_on"]) == ([], "blocker", "full text of my blocker")
 
+    # Deleting the memory that it is in now leaves the note, so "What do you remember about me?" has to offer the note too.
+    assert api.delete("/memory/1").status_code == 200
+    assert api.get("/memory").json()["pending"] == [
+        {"id": kind, "kind": kind, "text": f"my {kind}", "status": "merged"} for kind in ("blocker", "attempt")]
+    geniffy.before["sources.text"] = lambda: data.sources.pop(0)  # deleted in another tab while this page loads
+    assert api.get("/memory/session").json()["stuck_on"] is None
+    assert api.delete("/memory/sources/attempt").status_code == 200
+    out = api.get("/memory/session").json()
+    assert (out["attempts"], out["blockers"], out["returning"]) == ([], [], False)
+
 
 def test_someone_who_only_chatted_is_returning_too(api, links, geniffy):
     api.post("/memory/consent")

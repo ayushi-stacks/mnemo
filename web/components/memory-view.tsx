@@ -20,7 +20,7 @@ const pill = "rounded-full bg-surface-2 px-4 py-2 text-sm disabled:opacity-60";
 
 /** "What do you remember about me?": everything there is, each with where it came from, to correct or delete. */
 export function MemoryView({ onChanged, onFailed, onOff }: {
-  onChanged: (id?: number) => void; // the memory that was corrected or deleted, if it was one
+  onChanged: (id?: number | string) => void; // the memory or note that was corrected or deleted
   onFailed: (error: ApiError) => void; // for the page behind this, which is all there is once this is closed
   onOff: () => void;
 }) {
@@ -53,7 +53,7 @@ export function MemoryView({ onChanged, onFailed, onOff }: {
     return () => clearTimeout(timer);
   }, [data, learning, load]);
 
-  function changed(message: string, change: (before: Everything) => Partial<Everything>, id?: number) {
+  function changed(message: string, change: (before: Everything) => Partial<Everything>, id?: number | string) {
     asked.current++;
     setData((d) => d && { ...d, ...change(d) });
     setSaid(message);
@@ -85,13 +85,17 @@ export function MemoryView({ onChanged, onFailed, onOff }: {
             deletes={p.id && `/memory/sources/${encodeURIComponent(p.id)}`}
             deleteLabel={p.kind === "chat" ? "Delete this chat" : "Delete"}
             onDeleted={() => {
-              changed("Deleted.", (d) => ({ pending: d.pending.filter((x) => x.id !== p.id) }));
+              changed("Deleted.", (d) => ({ pending: d.pending.filter((x) => x.id !== p.id) }), p.id);
               load(); // what was learned from the same chat went with it
             }}
             onFailed={failed}
           >
             {p.kind === "chat" && "From a chat. "}
-            <PendingStatus status={p.status} />
+            {p.status === "merged" ? (
+              <>{GROUPS.find((g) => g.kind === p.kind)?.title}. Your note. Geniffy merged what it says into another memory, so delete both to forget it.</>
+            ) : (
+              <PendingStatus status={p.status} />
+            )}
           </Item>
         ))}
         {data?.memories.map((m) => (

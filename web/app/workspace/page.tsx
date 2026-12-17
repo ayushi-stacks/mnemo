@@ -132,11 +132,16 @@ function Workspace({ name }: { name?: string }) {
     setGaveUp(false);
   }
 
-  /** The memory with this id was corrected or deleted, so it goes at once: reading the lists again could fail. */
-  function onChanged(id?: number) {
+  /** The memory or note with this id was corrected or deleted, so it goes at once: reading the lists again could fail. */
+  function onChanged(id?: number | string) {
     applied.current = ++started.current; // an answer still on its way was read before that
     const rest = (notes: MemorySession["stack"]) => notes.filter((n) => n.id !== id);
-    setMemory((m) => m && { ...m, stack: rest(m.stack), attempts: rest(m.attempts), blockers: rest(m.blockers) });
+    setMemory((m) => {
+      if (!m) return m;
+      const blockers = rest(m.blockers);
+      const stuck_on = blockers.length < m.blockers.length ? null : m.stuck_on; // it may be the one that went
+      return { ...m, stack: rest(m.stack), attempts: rest(m.attempts), blockers, stuck_on };
+    });
     setGaveUp(false);
     load();
   }

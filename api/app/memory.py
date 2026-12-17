@@ -112,6 +112,14 @@ def _pending(source: Source) -> dict | None:
     return {"kind": kind or "chat", "text": source.title, "status": source.status}
 
 
+def _merged(sources: list[Source], memories: list[Memory]) -> list[Source]:
+    """Notes without a memory of their own. Geniffy folds a fact that another note or chat repeats into one memory, which
+    then belongs to the other one, so a note can lose them all. It is still saved, so it has to be shown, and deletable.
+    (If the user had deleted its memories, the note would be gone too, see _forget().)"""
+    learned_from = {m.source.id for m in memories if m.source}
+    return [s for s in sources if _kind(s) and s.status == "learned" and s.facts and s.id not in learned_from]
+
+
 def _stuck_on(space: Geniffy, sources: list[Source], memories: list[Memory]) -> str | None:
     """What the user was last stuck on. Geniffy splits one note into several memories ("uses Alembic", "the migration
     fails"), so the newest memory alone can miss the point: give the user's own words."""
@@ -119,9 +127,11 @@ def _stuck_on(space: Geniffy, sources: list[Source], memories: list[Memory]) -> 
     if not note:
         return None
     left = sum(1 for m in memories if m.source and m.source.id == note.id)
-    if left in (0, note.facts):  # 0: all of it was folded into other memories, see session()
-        with suppress(NotFoundError):
+    if left in (0, note.facts):  # 0: all of it was folded into other memories, see _merged()
+        try:
             return space.sources.text(note.id)
+        except NotFoundError:  # the user deleted it just now
+            return None
     # Part of it was folded, or deleted by the user. Don't bring back what was deleted: take the memory that is most like
     # the note. From all of them, because a folded one belongs to another note.
     words = set(note.title.lower().split())
@@ -152,12 +162,8 @@ def session(space_id: str | None = Depends(get_space_id)) -> dict:
     for m in memories:
         if kind := _kind(m.source):
             out[GROUPS[kind]].append({"id": m.id, "text": m.text, "learned_at": m.learned_at})
-    # Geniffy folds a fact that another note or chat repeats into one memory, which then belongs to the other one. A note
-    # can lose all its memories that way, so show the note itself. (Deleting them deletes the note too, see _forget().)
-    learned_from = {m.source.id for m in memories if m.source}
-    for s in sources:
-        if s.status == "learned" and s.facts and s.id not in learned_from:
-            out[GROUPS[_kind(s)]].append({"id": s.id, "text": s.title, "learned_at": s.added_at})
+    for s in _merged(sources, memories):
+        out[GROUPS[_kind(s)]].append({"id": s.id, "text": s.title, "learned_at": s.added_at})
     out["stuck_on"] = _stuck_on(space, sources, memories)
     out["returning"] = bool(memories or out["pending"] or space.memories.list(limit=1).memories)  # or only chatted
     return out
@@ -186,12 +192,14 @@ def _newest(list_page: Callable, name: str) -> tuple[list, bool]:
 
 @router.get("")
 def everything(space_id: str | None = Depends(get_space_id)) -> dict:
-    """Every memory, from notes and from chats, and every note or chat that is not learned (yet)."""
+    """Every memory, from notes and from chats, and every note or chat that is not learned (yet), or was merged."""
     if space_id is None:
         return {"enabled": False, "memories": [], "pending": [], "truncated": False}
     space = geniffy_client().space(space_id)
     sources, more_sources = _newest(space.sources.list, "sources")  # first, for the same reason as in session()
     memories, more_memories = _newest(space.memories.list, "memories")
+    # ponytail: none past MOST memories, because a note's own memory may then be among those that were not read
+    merged = [] if more_memories else _merged(sources, memories)
     return {
         "enabled": True,
         "memories": [
@@ -199,7 +207,8 @@ def everything(space_id: str | None = Depends(get_space_id)) -> dict:
              "source": {"title": m.source.title if m.source else "", "from": "note" if _kind(m.source) else "chat"}}
             for m in memories
         ],
-        "pending": [{"id": s.id, **p} for s in sources if (p := _pending(s))],
+        "pending": [{"id": s.id, **p} for s in sources if (p := _pending(s))]
+        + [{"id": s.id, "kind": _kind(s), "text": s.title, "status": "merged"} for s in merged],
         "truncated": more_sources or more_memories,
     }
 
