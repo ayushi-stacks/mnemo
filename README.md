@@ -76,6 +76,8 @@ Geniffy learns from a note in the background, so a note you just saved shows as 
 
 Our coding agent, Claude Code, is connected to Geniffy over MCP (`https://api.geniffy.com/mcp`). We connected it on 17 Dec, for the final stage of the build. It saves where the project stands with `remember`, and a new session picks that up with `briefing`:
 
+<img src="docs/geniffy-mcp-tools.png" alt="Geniffy's MCP tools loaded in Claude Code: remember, search memory, briefing and browse memories" width="520" />
+
 <img src="docs/geniffy-mcp.png" alt="Claude Code showing what Geniffy remembers about the Mnemo project" width="520" />
 
 ## How it works
@@ -113,7 +115,7 @@ Our coding agent, Claude Code, is connected to Geniffy over MCP (`https://api.ge
 ├── PHASES.md              # build plan
 ├── docs/
 │   ├── architecture.png
-│   ├── geniffy-mcp.png    # our coding agent connected to Geniffy
+│   ├── geniffy-mcp*.png   # our coding agent connected to Geniffy
 │   └── neon-docs-terms.md # what Neon's terms allow, and what we do about it
 ├── api/                   # FastAPI
 │   ├── .env.example
