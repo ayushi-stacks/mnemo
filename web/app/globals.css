@@ -2,6 +2,7 @@
 
 /* Mnemo theme: dark surfaces, lime accent, rounded cards. */
 :root {
+  color-scheme: dark; /* scrollbars and other parts the browser draws */
   --background: #111113;
   --surface: #1c1c1f;
   --surface-2: #26262a;
