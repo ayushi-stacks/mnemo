@@ -14,9 +14,9 @@ Deadline: submit by **19 Dec 2026** (Studio1 Buildathon 2026). Update the checkb
 ## Checklist
 
 - [x] Phase 0: sign-in, JWT-verified API route, Geniffy save/read-back script
-- [ ] Phase 1: memory core
-- [ ] Phase 2: docs assistant
-- [ ] Phase 3: responsible handling
+- [ ] Phase 1: memory core (built and tested on local stand-ins; still needs a run with the real keys)
+- [ ] Phase 2: docs assistant (built and tested on local stand-ins; still needs a run with the real keys)
+- [ ] Phase 3: responsible handling (built and tested on local stand-ins; still needs a run with the real keys)
 - [ ] Phase 4: README, video script, feedback form, deployed frontend and API
 - [ ] Phase 5: fresh-browser retest and submission
 

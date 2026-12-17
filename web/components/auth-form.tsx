@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { authClient } from "@/lib/auth/client";
 
 /** Email + password sign-in / sign-up form backed by Neon Auth. */
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const isSignUp = mode === "sign-up";
@@ -26,8 +24,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         ? await authClient.signUp.email({ email, password, name: String(form.get("name") || email) })
         : await authClient.signIn.email({ email, password });
       if (error) return setError(error.message ?? "Something went wrong");
-      router.push("/workspace");
-      router.refresh();
+      // A full page load, so nothing a previous user left in memory is still there.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
+      window.location.assign("/workspace");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -39,10 +38,10 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col gap-3 rounded-3xl bg-surface p-8">
       <h1 className="mb-2 text-3xl font-light">{isSignUp ? "Create account" : "Sign in"}</h1>
-      {isSignUp && <input name="name" placeholder="Name" className={input} />}
-      <input name="email" type="email" required placeholder="Email" className={input} />
-      <input name="password" type="password" required minLength={8} placeholder="Password" className={input} />
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {isSignUp && <input name="name" aria-label="Name" placeholder="Name" className={input} />}
+      <input name="email" type="email" required aria-label="Email" placeholder="Email" className={input} />
+      <input name="password" type="password" required minLength={8} aria-label="Password" placeholder="Password" className={input} />
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <button disabled={pending} className="mt-2 rounded-full bg-accent py-3 font-medium text-accent-ink disabled:opacity-60">
         {pending ? "…" : isSignUp ? "Create account" : "Sign in"}
       </button>
