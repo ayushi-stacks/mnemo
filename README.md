@@ -72,6 +72,12 @@ Without Geniffy the key moment is gone: a returning developer is a stranger agai
 
 Geniffy learns from a note in the background, so a note you just saved shows as "Learning…" until it becomes a memory.
 
+### Built with Geniffy
+
+Our coding agent, Claude Code, is connected to Geniffy over MCP (`https://api.geniffy.com/mcp`). We connected it on 17 Dec, for the final stage of the build. It saves where the project stands with `remember`, and a new session picks that up with `briefing`:
+
+<img src="docs/geniffy-mcp.png" alt="Claude Code showing what Geniffy remembers about the Mnemo project" width="520" />
+
 ## How it works
 
 ![Architecture](docs/architecture.png)
@@ -107,6 +113,7 @@ Geniffy learns from a note in the background, so a note you just saved shows as 
 ├── PHASES.md              # build plan
 ├── docs/
 │   ├── architecture.png
+│   ├── geniffy-mcp.png    # our coding agent connected to Geniffy
 │   └── neon-docs-terms.md # what Neon's terms allow, and what we do about it
 ├── api/                   # FastAPI
 │   ├── .env.example
