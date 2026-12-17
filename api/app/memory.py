@@ -115,17 +115,16 @@ def _pending(source: Source) -> dict | None:
 def _stuck_on(space: Geniffy, sources: list[Source], memories: list[Memory]) -> str | None:
     """What the user was last stuck on. Geniffy splits one note into several memories ("uses Alembic", "the migration
     fails"), so the newest memory alone can miss the point: give the user's own words."""
-    latest = next((m.source for m in memories if _kind(m.source) == "blocker"), None)
-    if not latest:
+    note = next((s for s in sources if _kind(s) == "blocker" and s.status == "learned" and s.facts), None)
+    if not note:
         return None
-    parts = [m for m in memories if m.source and m.source.id == latest.id]
-    note = next((s for s in sources if s.id == latest.id), None)
-    if note and note.facts == len(parts):
+    parts = [m for m in memories if m.source and m.source.id == note.id]
+    if len(parts) in (0, note.facts):  # 0: all of it was folded into other memories, see session()
         with suppress(NotFoundError):
             return space.sources.text(note.id)
     # The user deleted part of it, so don't bring that back: take what is left that is most like the note.
-    words = set(note.title.lower().split()) if note else set()
-    return max(parts, key=lambda m: len(words & set(m.text.lower().split()))).text
+    words = set(note.title.lower().split())
+    return max(parts, key=lambda m: len(words & set(m.text.lower().split()))).text if parts else None
 
 
 @router.post("/consent")
@@ -152,6 +151,12 @@ def session(space_id: str | None = Depends(get_space_id)) -> dict:
     for m in memories:
         if kind := _kind(m.source):
             out[GROUPS[kind]].append({"id": m.id, "text": m.text, "learned_at": m.learned_at})
+    # Geniffy folds a fact that another note or chat repeats into one memory, which then belongs to the other one. A note
+    # can lose all its memories that way, so show the note itself. (Deleting them deletes the note too, see _forget().)
+    learned_from = {m.source.id for m in memories if m.source}
+    for s in sources:
+        if s.status == "learned" and s.facts and s.id not in learned_from:
+            out[GROUPS[_kind(s)]].append({"id": s.id, "text": s.title, "learned_at": s.added_at})
     out["stuck_on"] = _stuck_on(space, sources, memories)
     out["returning"] = bool(memories or out["pending"] or space.memories.list(limit=1).memories)  # or only chatted
     return out

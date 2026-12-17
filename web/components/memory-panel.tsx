@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { ApiError, apiFetch, toApiError } from "@/lib/api";
 
 export type Kind = "stack" | "attempt" | "blocker";
-type Note = { id: number; text: string; learned_at: string | null };
+/** One memory. Or a note, with its string id, that Geniffy folded into another memory. */
+type Note = { id: number | string; text: string; learned_at: string | null };
 /** A saved note or chat that is not a memory: not learned yet (reading, waiting), or it won't be (failed, or learned nothing). */
 export type Pending = { kind: Kind | "chat"; text: string; status: string };
 /** GET /memory/session */

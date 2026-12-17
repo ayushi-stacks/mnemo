@@ -200,6 +200,18 @@ def test_stuck_on_is_the_note_itself_until_part_of_it_is_deleted(api, links, gen
     assert api.get("/memory/session").json()["stuck_on"] == "The migration fails when pooled."
 
 
+def test_a_note_folded_into_another_memory_is_still_shown(api, links, geniffy):
+    api.post("/memory/consent")
+    geniffy.space(links["ann"])
+    data = geniffy.spaces[links["ann"]]
+    data.memories = [_memory(1, None, "The migration failed when pooled.")]  # a chat repeated it, so it is the chat's now
+    data.sources = [Source(id=kind, kind="note", title=f"my {kind}", status="learned", facts=1, added_at="2026-12-14",
+                           labels={"mnemo_kind": kind}) for kind in ("blocker", "attempt")]
+    out = api.get("/memory/session").json()
+    assert out["attempts"] == [{"id": "attempt", "text": "my attempt", "learned_at": "2026-12-14"}]
+    assert (out["stack"], out["blockers"][0]["id"], out["stuck_on"]) == ([], "blocker", "full text of my blocker")
+
+
 def test_someone_who_only_chatted_is_returning_too(api, links, geniffy):
     api.post("/memory/consent")
     geniffy.space(links["ann"])
