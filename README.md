@@ -29,6 +29,7 @@
 | --- | --- |
 | Video (2:20) | https://youtu.be/J4jA7ZIgBQc |
 | Live app | https://mnemo-nine-psi.vercel.app |
+| Slides (PDF) | [docs/slides.pdf](docs/slides.pdf) |
 | Problem statement | PS-06 · Open innovation ([all statements](https://www.buildathon.studio1hq.com/problem-statements)), Path 1: one Geniffy space per user |
 
 ## The problem
@@ -114,6 +115,7 @@ Our coding agent, Claude Code, is connected to Geniffy over MCP (`https://api.ge
 ├── README.md
 ├── PHASES.md              # build plan
 ├── docs/
+│   ├── slides.pdf         # the Buildathon presentation template, filled in (slides.pptx to edit)
 │   ├── architecture.png
 │   ├── geniffy-mcp*.png   # our coding agent connected to Geniffy
 │   └── neon-docs-terms.md # what Neon's terms allow, and what we do about it
